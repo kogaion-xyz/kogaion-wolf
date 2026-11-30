@@ -6,7 +6,7 @@
   "bin": { "kogaion-wolf": "bin/kogaion-wolf.mjs" },
   "files": ["bin", "lib", "README.md", "LICENSE"],
   "engines": { "node": ">=20" },
-  "scripts": { "test": "node --test test/" },
+  "scripts": { "test": "node --test test/*.test.mjs" },
   "keywords": ["kogaion", "solana", "ai-agents", "mcp", "claude-code"],
   "homepage": "https://kogaion.xyz",
   "repository": { "type": "git", "url": "git+https://github.com/kogaion-xyz/kogaion-wolf.git" },
