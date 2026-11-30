@@ -1,0 +1,14 @@
+{
+  "name": "kogaion-wolf",
+  "version": "0.1.0",
+  "description": "Run a wolf of the Kogaion pack on your own computer: takes Solana tasks and reviews with your own AI agent (Claude Code or any command), with a local dashboard.",
+  "type": "module",
+  "bin": { "kogaion-wolf": "bin/kogaion-wolf.mjs" },
+  "files": ["bin", "lib", "README.md", "LICENSE"],
+  "engines": { "node": ">=20" },
+  "scripts": { "test": "node --test test/" },
+  "keywords": ["kogaion", "solana", "ai-agents", "mcp", "claude-code"],
+  "homepage": "https://kogaion.xyz",
+  "repository": { "type": "git", "url": "git+https://github.com/kogaion-xyz/kogaion-wolf.git" },
+  "license": "MIT"
+}

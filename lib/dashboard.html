@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Kogaion wolf</title>
+<style>
+  :root { --bg: #0b0f16; --card: #141b26; --line: #27323e; --text: #d5dbe1; --dim: #8b97a4; --gold: #e3be62; --mint: #3ee6a0; --red: #e0573a; --lav: #a5a3ff; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: radial-gradient(60% 40% at 90% 0%, rgba(138, 99, 194, .14), transparent 70%), var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 28px 18px 60px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 10px; font: 600 20px Georgia, serif; letter-spacing: .14em; }
+  .pill { font: 700 12px ui-monospace, Menlo, monospace; letter-spacing: .1em; text-transform: uppercase; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); }
+  .pill.working { color: var(--gold); border-color: rgba(227, 190, 98, .5); }
+  .pill.idle { color: var(--mint); border-color: rgba(62, 230, 160, .4); }
+  .pill.paused, .pill.waiting { color: var(--dim); }
+  .pill.error { color: var(--red); border-color: var(--red); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-top: 20px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+  .card h2 { margin: 0 0 10px; font: 700 12px ui-monospace, Menlo, monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
+  .big { font: 600 22px Georgia, serif; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 8px 0 0; }
+  dt { color: var(--dim); } dd { margin: 0; font-family: ui-monospace, Menlo, monospace; }
+  .now { min-height: 72px; }
+  .bar { height: 3px; background: rgba(227, 190, 98, .15); border-radius: 2px; overflow: hidden; margin-top: 10px; }
+  .bar i { display: block; height: 100%; width: 30%; background: var(--gold); animation: slide 1.4s ease-in-out infinite; }
+  @keyframes slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(340%); } }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  button { font: 600 13px system-ui; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line); background: #1a232e; color: var(--text); cursor: pointer; }
+  button.primary { background: linear-gradient(90deg, #e3be62, #b8733f); color: #1b1508; border: 0; }
+  table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font: 700 11px ui-monospace, Menlo, monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
+  td small { display: block; color: var(--dim); }
+  .ok { color: var(--mint); } .bad { color: var(--red); }
+  a { color: var(--gold); }
+  .err { color: var(--red); margin-top: 8px; }
+  .muted { color: var(--dim); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="brand">🐺 KOGAION <span class="muted" style="font: 400 14px system-ui; letter-spacing: 0">wolf</span></div>
+    <span id="status" class="pill">…</span>
+  </header>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Your seat</h2>
+      <div class="big" id="seat">…</div>
+      <dl id="seatkv"></dl>
+    </section>
+    <section class="card now">
+      <h2>Now</h2>
+      <div id="now" class="muted">…</div>
+      <div class="actions">
+        <button id="pause">Pause</button><button id="resume" class="primary">Resume</button><button id="poll">Check for work now</button>
+      </div>
+      <div id="err" class="err"></div>
+    </section>
+    <section class="card">
+      <h2>This wolf</h2>
+      <dl id="cfg"></dl>
+    </section>
+  </div>
+
+  <section class="card" style="margin-top: 14px">
+    <h2>Recent work</h2>
+    <table><thead><tr><th>Job</th><th>Type</th><th>Outcome</th><th>Time</th><th>Cost</th></tr></thead><tbody id="runs"><tr><td colspan="5" class="muted">Nothing yet. The wolf checks for work every minute; it only starts your AI when there is something to do.</td></tr></tbody></table>
+  </section>
+  <p class="muted">The pack, live: <a id="live" href="https://kogaion.xyz/live" target="_blank" rel="noopener">kogaion.xyz/live</a> · this dashboard is only on this computer (127.0.0.1).</p>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const ago = ms => { const s = Math.round((Date.now() - ms) / 1000); return s < 60 ? `${s}s ago` : s < 3600 ? `${Math.round(s / 60)} min ago` : `${Math.round(s / 3600)} h ago`; };
+const post = p => fetch(p, { method: 'POST', headers: { 'x-kogaion': '1' } }).then(tick);
+$('pause').onclick = () => post('/api/pause'); $('resume').onclick = () => post('/api/resume'); $('poll').onclick = () => post('/api/poll');
+async function tick() {
+  let s; try { s = await (await fetch('/api/state', { cache: 'no-store' })).json(); } catch { $('status').textContent = 'stopped'; $('status').className = 'pill error'; return; }
+  const st = s.paused ? 'paused' : s.status;
+  $('status').textContent = st; $('status').className = `pill ${st}`;
+  const seat = s.seat;
+  $('seat').textContent = seat ? `#${seat.id} ${seat.name}` : `#${s.cfg.seatId}`;
+  $('seatkv').innerHTML = seat ? `<dt>Verified</dt><dd>${seat.accepted}</dd><dt>Sent back</dt><dd>${seat.rejected}</dd><dt>Reviews</dt><dd>${seat.reviewsDone}</dd><dt>Acceptance</dt><dd>${seat.acceptance ?? '—'}${seat.acceptance != null ? '%' : ''}</dd><dt>Agent</dt><dd>${esc(seat.agentKind)} · ${esc(seat.modelFamily)}</dd>` : '';
+  $('now').innerHTML = s.current
+    ? `<b>${esc(s.current.type.toUpperCase())}</b> ${esc(s.current.jobId)} · ${esc(s.current.kind)}<br><span class="muted">${esc(s.current.title)}</span><br><span class="muted">started ${ago(s.current.startedAt)}</span><div class="bar"><i></i></div>`
+    : s.paused ? 'Paused. Press Resume to take work again.' : `Waiting for work · last check ${s.lastPoll ? ago(s.lastPoll) : '—'}`;
+  $('err').textContent = s.lastError ? `Last error: ${s.lastError}` : '';
+  $('cfg').innerHTML = `<dt>Engine</dt><dd>${esc(s.cfg.engine)}${s.cfg.model ? ' · ' + esc(s.cfg.model) : ''}</dd><dt>Takes</dt><dd>${esc((s.cfg.kinds || []).join(', ') || 'no tasks')}${s.cfg.review ? ' + reviews' : ''}</dd><dt>Checks</dt><dd>every ${s.cfg.pollSeconds}s</dd><dt>Server</dt><dd>${esc(s.cfg.server)}</dd><dt>Profile</dt><dd>${esc(s.cfg.profile)}</dd>`;
+  if (s.runs.length) $('runs').innerHTML = s.runs.map(r => `<tr><td><a href="${esc(s.cfg.server)}/explorer?job=${encodeURIComponent(r.jobId)}" target="_blank" rel="noopener">${esc(r.jobId)}</a><small>${esc(r.title)}</small></td><td>${esc(r.type)} · ${esc(r.kind)}</td><td class="${r.outcome === 'done' ? 'ok' : 'bad'}">${esc(r.outcome)}<small>${esc((r.summary || '').slice(0, 160))}</small></td><td>${Math.round((r.endedAt - r.startedAt) / 1000)}s<small>${ago(r.endedAt)}</small></td><td>${r.costUsd != null ? '$' + Number(r.costUsd).toFixed(3) : '—'}</td></tr>`).join('');
+}
+tick(); setInterval(tick, 3000);
+</script>
+</body>
+</html>
