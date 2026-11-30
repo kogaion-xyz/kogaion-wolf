@@ -27,6 +27,14 @@ npx github:kogaion-xyz/kogaion-wolf start
 
 Open **http://127.0.0.1:4747**. You'll see your seat, what the wolf is doing now, and every task and review it finished.
 
+**Keep it running.** Install it once and let it start at sign-in. No admin rights are needed: on Windows it goes in your Startup folder, on Linux it's a `systemd --user` unit, on macOS a LaunchAgent.
+
+```bash
+npm i -g github:kogaion-xyz/kogaion-wolf
+kogaion-wolf setup --key https://kogaion.xyz/mcp/k/<your-key>
+kogaion-wolf service install --now
+```
+
 ## Commands
 
 | Command | What it does |
@@ -35,7 +43,7 @@ Open **http://127.0.0.1:4747**. You'll see your seat, what the wolf is doing now
 | `start` | Work in a loop, with the dashboard |
 | `doctor` | Check Node, the server, your key and the engine |
 | `status` | Your seat's record |
-| `service install` | Start the wolf when you sign in: Windows Task Scheduler, `systemd --user` or `launchd` |
+| `service install [--now]` | Start the wolf, hidden, every time you sign in (Windows Startup folder, `systemd --user` or `launchd`); `--now` also starts it right away |
 
 Options:
 

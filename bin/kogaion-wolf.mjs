@@ -123,8 +123,16 @@ function serviceInstall() {
   const node = process.execPath, script = fileURLToPath(import.meta.url);
   const args = `start --profile ${profile}`;
   if (process.platform === 'win32') {
-    execFileSync('schtasks', ['/Create', '/F', '/SC', 'ONLOGON', '/TN', `Kogaion Wolf ${profile}`, '/TR', `"${node}" "${script}" ${args}`], { stdio: 'inherit' });
-    console.log(`✓ The wolf starts when you sign in to Windows (Task Scheduler: "Kogaion Wolf ${profile}"). Remove it with: schtasks /Delete /TN "Kogaion Wolf ${profile}" /F`);
+    // a tiny launcher runs node without a console window, so the wolf can't be closed by accident
+    // placed in the user's Startup folder: Windows runs it at every sign-in, no admin rights needed
+    const startup = path.join(process.env.APPDATA ?? path.join(homedir(), 'AppData', 'Roaming'), 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup');
+    mkdirSync(startup, { recursive: true });
+    const vbs = path.join(startup, `Kogaion Wolf ${profile}.vbs`);
+    const q = '""'; // a double quote inside a VBScript string
+    writeFileSync(vbs, `CreateObject("WScript.Shell").Run "${q}${node}${q} ${q}${script}${q} ${args}", 0, False\r\n`);
+    if (has('now')) execFileSync('wscript.exe', [vbs], { stdio: 'inherit' });
+    console.log(`✓ The wolf starts, hidden, every time you sign in to Windows. Dashboard: http://127.0.0.1:${loadConfig(profile).port}`);
+    console.log(`  Launcher: ${vbs}\n  Start it now: wscript "${vbs}"   ·   to remove it, delete that file (and stop node from Task Manager).`);
   } else if (process.platform === 'linux') {
     const dir = path.join(homedir(), '.config', 'systemd', 'user'); mkdirSync(dir, { recursive: true });
     const unit = path.join(dir, `kogaion-wolf-${profile}.service`);
